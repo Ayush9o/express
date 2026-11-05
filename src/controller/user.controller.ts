@@ -1,57 +1,37 @@
-import { Request, Response, NextFunction } from "express";
-import  { ApiResponse } from "../type/api.type";
+import { Request, Response } from "express";
+import { ApiResponse } from "../types/api.type";
 import { UserDocument } from "../model/User.model";
-import * as userService from "../service/user.service";
-
-export async function getUsers(
-  req: Request,
-  res: Response<ApiResponse<UserDocument[]>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+import * as userService from "../services/user.service";
+import { asyncHandler } from "../utils/asyncHandler";
+import { AppError } from "../utils/appError";
+export const getUsers = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<UserDocument[]>>) => {
     const users = await userService.listUser();
 
     res.status(200).json({
       success: true,
       data: users,
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
 
-export async function getUser(
-  req: Request,
-  res: Response<ApiResponse<UserDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const getUser = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
     const user = await userService.getUserId(req.params.id);
 
     if (!user) {
-      res.status(404).json({
-        success: false,
-        message: "User not found",
-        error: { user: ["user not found"] },
-      });
-      return;
+      throw new AppError("user not found", 404);
     }
 
     res.status(200).json({
       success: true,
       data: user,
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
 
-export async function postUser(
-  req: Request,
-  res: Response<ApiResponse<UserDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const postUser = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
     const user = await userService.createUser({
       name: req.body.name,
       email: req.body.email,
@@ -59,7 +39,6 @@ export async function postUser(
       role: req.body.role,
       avatarUrl: req.body.avatarUrl,
       isVerified: req.body.isVerified,
-      
     });
 
     res.status(201).json({
@@ -67,35 +46,21 @@ export async function postUser(
       data: user,
       message: "User created successfully",
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
 
-export async function putUser(
-  req: Request,
-  res: Response<ApiResponse<UserDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const putUser = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
     const user = await userService.updateUser(req.params.id, {
       name: req.body.name,
-      email: req.body.email,
       password: req.body.password,
       role: req.body.role,
       avatarUrl: req.body.avatarUrl,
       isVerified: req.body.isVerified,
-      createdAt: req.body.createdAt,
-      updatedAt: req.body.updatedAt,
     });
 
     if (!user) {
-      res.status(404).json({
-        success: false,
-        message: "404",
-        error: { user: ["user not found"] },
-      });
-      return;
+      throw new AppError("user not found", 404);
     }
 
     res.status(200).json({
@@ -103,26 +68,15 @@ export async function putUser(
       data: user,
       message: "User updated successfully",
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
 
-export async function deleteUser(
-  req: Request,
-  res: Response<ApiResponse<UserDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const deleteUser = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
     const user = await userService.deleteUser(req.params.id);
 
     if (!user) {
-      res.status(404).json({
-        success: false,
-        message: "User not found",
-        error: { user: ["user not found"] },
-      });
-      return;
+      throw new AppError("user not found", 404);
     }
 
     res.status(200).json({
@@ -130,7 +84,5 @@ export async function deleteUser(
       data: user,
       message: "User deleted successfully",
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);

@@ -10,3 +10,11 @@ export interface User {
   createdAt: string;
   updatedAt: string;
 }
+export interface PublicUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatarUrl?: string;
+  isVerified: boolean;
+}

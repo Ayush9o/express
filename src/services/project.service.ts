@@ -1,13 +1,8 @@
 import { Project, ProjectDocument } from "../model/Project.model";
-
-export interface CreateProjectData {
-  name: string;
-  description?: string;
-  owner: string;
-  members: string[];
-}
-
-export type UpdateProjectData = Partial<Omit<CreateProjectData, "owner">>;
+import {
+  createProjectBody,
+  updateProjectBody,
+} from "../validator/project.validator";
 
 export async function listProject(): Promise<ProjectDocument[]> {
   return Project.find();
@@ -18,13 +13,13 @@ export async function getProjectById(
   return Project.findById(id);
 }
 export async function createProject(
-  data: CreateProjectData,
+  data: createProjectBody,
 ): Promise<ProjectDocument> {
   return Project.create(data);
 }
 export async function updateProject(
   id: string,
-  data: UpdateProjectData,
+  data: updateProjectBody,
 ): Promise<ProjectDocument | null> {
   return Project.findByIdAndUpdate(id, data);
 }

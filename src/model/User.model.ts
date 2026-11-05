@@ -1,15 +1,18 @@
 import { Schema, model, Document } from "mongoose";
-import type { UserRole } from "../type/enum.type";
+import type { UserRole } from "../types/enum.type";
 
+import bcrypt from "bcryptjs";
 export interface UserDocument extends Document {
   name: string;
   email: string;
   password: string;
+  passwordChangedAt?: Date;
   role: UserRole;
   avatarUrl?: string;
   isVerified: boolean;
   createdAt: Date;
   updatedAt: Date;
+  comparePassword(candidate: string): Promise<boolean>;
 }
 
 const userSchema = new Schema<UserDocument>(
@@ -43,8 +46,19 @@ const userSchema = new Schema<UserDocument>(
   },
   {
     timestamps: true,
-    collection: "user"
-}
+    collection: "user",
+  },
 );
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) {
+    return;
+  }
 
+  this.password = await bcrypt.hash(this.password, 12);
+  this.passwordChangedAt = new Date(Date.now() - 1000);
+});
+
+userSchema.methods.comparePassword = async function name(candidate: string) {
+  return bcrypt.compare(candidate, this.password);
+};
 export const User = model<UserDocument>("User", userSchema);

@@ -1,50 +1,38 @@
-import { Request, Response, NextFunction } from "express";
-import { ApiResponse } from "../type/api.type";
+import { Request, Response } from "express";
+import { ApiResponse } from "../types/api.type";
 import { ProjectDocument } from "../model/Project.model";
-import * as projectService from "../service/project.service";
+import * as projectService from "../services/project.service";
+import { asyncHandler } from "../utils/asyncHandler";
+import { AppError } from "../utils/appError";
 
-export async function getProjects(
-  req: Request,
-  res: Response<ApiResponse<ProjectDocument[]>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const getProjects = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<ProjectDocument[]>>) => {
     const projects = await projectService.listProject();
-    res.status(200).json({ success: true, data: projects });
-  } catch (error) {
-    next(error);
-  }
-}
 
-export async function getProject(
-  req: Request,
-  res: Response<ApiResponse<ProjectDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+    res.status(200).json({
+      success: true,
+      data: projects,
+    });
+  },
+);
+
+export const getProject = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<ProjectDocument>>) => {
     const project = await projectService.getProjectById(req.params.id);
 
     if (!project) {
-      res.status(404).json({
-        success: false,
-        error: { project: ["project not found"] },
-        message: "Complete....",
-      });
-      return;
+      throw new AppError("project not found", 404);
     }
 
-    res.status(200).json({ success: true, data: project });
-  } catch (error) {
-    next(error);
-  }
-}
+    res.status(200).json({
+      success: true,
+      data: project,
+    });
+  },
+);
 
-export async function postProject(
-  req: Request,
-  res: Response<ApiResponse<ProjectDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const postProject = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<ProjectDocument>>) => {
     const project = await projectService.createProject({
       name: req.body.name,
       description: req.body.description,
@@ -57,17 +45,11 @@ export async function postProject(
       data: project,
       message: "Project created",
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
 
-export async function putProject(
-  req: Request,
-  res: Response<ApiResponse<ProjectDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const putProject = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<ProjectDocument>>) => {
     const project = await projectService.updateProject(req.params.id, {
       name: req.body.name,
       description: req.body.description,
@@ -75,12 +57,7 @@ export async function putProject(
     });
 
     if (!project) {
-      res.status(404).json({
-        success: false,
-        error: { project: ["project not found"] },
-        message: "404",
-      });
-      return;
+      throw new AppError("project not found", 404);
     }
 
     res.status(200).json({
@@ -88,26 +65,15 @@ export async function putProject(
       data: project,
       message: "Project updated successfully",
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
 
-export async function deleteProject(
-  req: Request,
-  res: Response<ApiResponse<ProjectDocument>>,
-  next: NextFunction,
-): Promise<void> {
-  try {
+export const deleteProject = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<ProjectDocument>>) => {
     const project = await projectService.deleteProject(req.params.id);
 
     if (!project) {
-      res.status(404).json({
-        success: false,
-        message: "404",
-        error: { project: ["project not found"] },
-      });
-      return;
+      throw new AppError("project not found", 404);
     }
 
     res.status(200).json({
@@ -115,7 +81,5 @@ export async function deleteProject(
       data: project,
       message: "Project deleted successfully",
     });
-  } catch (error) {
-    next(error);
-  }
-}
+  },
+);
