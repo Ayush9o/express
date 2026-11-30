@@ -6,11 +6,11 @@ import userRoutes from "./routes/user.routes";
 import projectRoutes from "./routes/project.routes";
 import authRoutes from "./routes/auth.routes";
 import taskRoutes from "./routes/task.routes";
-import cookieParser from 'cookie-parser';
-  
+import cookieParser from "cookie-parser";
+
 const app: Application = express();
 
-app.use(cors({origin: "http://localhost:5173"}));
+app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
 app.get("/", (_req, res) => {
   res.json({

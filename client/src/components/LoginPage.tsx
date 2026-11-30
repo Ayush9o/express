@@ -1,12 +1,10 @@
 import { useState } from "react";
 import axios from "axios";
-import { api } from "../lib/api";
+import api from "../lib/api";
+import { useAuth } from "../auth/useAuth";
 
-type Props = {
-  onLogin: () => void;
-};
 
-function Login({ onLogin }: Props) {
+function Login() {const { login } =useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -26,18 +24,21 @@ function Login({ onLogin }: Props) {
         email,
         password,
       });
-
+const user = response.data.data.user;
       const accessToken =
         response.data?.data?.accessToken ?? response.data?.accessToken;
-
-      if (!accessToken) {
+      const refreshToken =
+        response.data?.data?.refreshToken ?? response.data?.refreshToken;
+      if (!user || !accessToken) {
         setError("Login response does not contain an access token");
         return;
       }
 
-      localStorage.setItem("accessToken", accessToken);
+      login(user, accessToken);
 
-      onLogin();
+      if (refreshToken) {
+        localStorage.setItem("refreshToken", refreshToken);
+      }
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setError(
@@ -52,42 +53,42 @@ function Login({ onLogin }: Props) {
   };
 
   return (
-    <section className="min-h-screen flex items-center justify-center">
-      <section className="border rounded-xl p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center mb-2">TaskFlow</h1>
+    <section className="login-page">
+      <section className="login-card">
+        <h1 className="login-heading">TaskFlow</h1>
 
-        <p className="text-gray-500 text-center mb-6">Login to your account</p>
+        <p className="login-subtitle">Login to your account</p>
 
-        <section className="mb-4">
-          <label className="block mb-2">Email</label>
+        <section className="login-field">
+          <label htmlFor="login-email">Email</label>
 
           <input
+            id="login-email"
             type="email"
             placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border rounded-lg px-4 py-3"
           />
         </section>
 
-        <section className="mb-4">
-          <label className="block mb-2">Password</label>
+        <section className="login-field">
+          <label htmlFor="login-password">Password</label>
 
           <input
+            id="login-password"
             type="password"
             placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border rounded-lg px-4 py-3"
           />
         </section>
 
-        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+        {error && <p className="login-error">{error}</p>}
 
         <button
           onClick={handleLogin}
           disabled={loading}
-          className="w-full border rounded-lg py-3"
+          className="login-button"
         >
           {loading ? "Checking..." : "Login"}
         </button>

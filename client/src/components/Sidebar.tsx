@@ -1,0 +1,15 @@
+function Sidebar() {
+  return (
+    <aside className="w-60 min-h-screen bg-gray-900 text-white p-5">
+      <h2 className="text-lg font-semibold mb-8">Menu</h2>
+
+      <nav className="flex flex-col gap-3">
+        <a href="/projects" className="p-3 rounded-lg hover:bg-gray-700">
+          Projects
+        </a>
+      </nav>
+    </aside>
+  );
+}
+
+export default Sidebar;

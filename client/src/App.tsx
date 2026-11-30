@@ -1,90 +1,74 @@
-import { useState } from "react";
-import Login from "./components/LoginPage";
-import Logo from "./components/Logo";
-import AddTask from "./components/AddTask";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 
-import TaskCard, { type Task, type TaskColors } from "./components/TaskCard";
+import { useAuth } from "./auth/useAuth";
 import { Topbar } from "./components/TopBar";
+import Sidebar from "./components/Sidebar";
+import Login from "./components/LoginPage";
+import Dashboard from "./pages/Dashboard";
+import Projects from "./pages/Projects";
+import AddProject from "./pages/AddProject";
+import AddTask from "./pages/AddTask";
+import EditProject from "./pages/EditProject";
+import ProjectTasks from "./pages/ProjectTasks";
 
-function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+function LoginPage() {
+  const { state } = useAuth();
 
-  const colors: TaskColors = {
-    priority: "text-rose-700",
-    status: "text-emerald-700",
-    assign: "text-indigo-700",
-  };
-
-  const sampleTask = {
-    priority: "high",
-    status: "todo",
-    assign: "Ayush",
-  } as const;
-
-
-  const [task, setTask] = useState<Task[]>([]);
-
-  const addTask = (title: string) => {
-    if (!title.trim()) return;
-
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      title: title,
-      ...sampleTask,
-    };
-
-    setTask((prevTask) => [...prevTask, newTask]);
-  };
-  const deleteTask = (id: string) => {
-    setTask((previousTask) => previousTask.filter((item) => item.id !== id));
-  };
- if (!isLoggedIn) {
-    return (
-      <Login onLogin={() => setIsLoggedIn(true)} />
-    );
+  if (state.status === "checking") {
+    return <p className="p-5">Loading...</p>;
   }
+
+  if (state.status === "loggedIn") {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Login />;
+}
+function ProtectedLayout() {
+  const { state } = useAuth();
+
+  if (state.status === "checking") {
+    return <p className="p-5">Loading...</p>;
+  }
+
+  if (state.status === "loggedOut") {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Logo />
+    <div className="min-h-screen bg-gray-100">
       <Topbar />
 
-      <AddTask onAddTask={addTask} />
+      <div className="flex">
+        <Sidebar />
 
-      {task.length > 0 ? (
-        <section className="grid gap-4 sm:grid-cols-2">
-          {task.map((item) => (
-            <div key={item.id}>
-              <TaskCard task={item} colors={colors} onDelete={deleteTask} />
-            </div>
-          ))}
-        </section>
-      ) : (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-14 text-center sm:py-20">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              className="size-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
-              />
-            </svg>
-          </div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            Nothing on your list yet
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Add your first task above and it will show up here.
-          </p>
-        </section>
-      )}
+        <main className="flex-1 min-h-screen">
+          <Outlet />
+        </main>
+      </div>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route element={<ProtectedLayout />}>
+        <Route path="/" element={<Dashboard />} />
+
+        <Route path="/projects" element={<Projects />} />
+
+        <Route path="/add-project" element={<AddProject />} />
+
+        <Route path="/projects/:projectId/add-task" element={<AddTask />} />
+        <Route path="/projects/edit/:id" element={<EditProject />} />
+        <Route path="/projects/:projectId/tasks" element={<ProjectTasks />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
