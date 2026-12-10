@@ -2,7 +2,8 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "seed:tasks": "tsx src/scripts/seedTasks.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
@@ -49,9 +48,7 @@ function EditProject() {
 
       navigate("/projects");
     } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Unable to update project"
-      );
+      setError(err.response?.data?.message || "Unable to update project");
     }
   };
 
@@ -68,9 +65,7 @@ function EditProject() {
         className="bg-white border rounded-xl p-6 max-w-xl"
       >
         <div className="mb-5">
-          <label className="block mb-2 font-medium">
-            Project Name
-          </label>
+          <label className="block mb-2 font-medium">Project Name</label>
 
           <input
             type="text"
@@ -82,9 +77,7 @@ function EditProject() {
         </div>
 
         <div className="mb-5">
-          <label className="block mb-2 font-medium">
-            Description
-          </label>
+          <label className="block mb-2 font-medium">Description</label>
 
           <textarea
             value={description}
@@ -95,9 +88,7 @@ function EditProject() {
           />
         </div>
 
-        {error && (
-          <p className="text-red-500 mb-4">{error}</p>
-        )}
+        {error && <p className="text-red-500 mb-4">{error}</p>}
 
         <button
           type="submit"

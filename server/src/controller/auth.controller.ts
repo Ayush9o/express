@@ -12,16 +12,19 @@ interface AuthPayload {
   accessToken: string;
 }
 
+
 export const postRegister = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<AuthPayload>>) => {
-    const { user, accessToken } = await authService.register(req.body);
+  async (req: Request, res: Response<ApiResponse<PublicUser>>) => {
+    const user = await authService.register(req.body);
+
     res.status(201).json({
       success: true,
-      data: { user: toPublicUser(user), accessToken },
-      message: "Account created",
+      data: toPublicUser(user),
+      message: "Account created successfully. Please login.",
     });
   },
 );
+
 export const postLogin = asyncHandler(
   async (req: Request, res: Response<ApiResponse<AuthPayload>>) => {
     const { email, password } = req.body;

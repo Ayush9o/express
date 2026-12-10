@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from "react";
 import type { ReactNode } from "react";
-import api from "../lib/api";
+import api, { AUTH_LOGOUT_EVENT } from "../lib/api";
 import { AuthContext, authReducer } from "./authContext";
 import type { User } from "../types/user.type";
 
@@ -15,6 +15,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   });
 
   useEffect(() => {
+    const handleAuthLogout = () => {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      dispatch({ type: "LOGOUT" });
+    };
+
+    window.addEventListener(AUTH_LOGOUT_EVENT, handleAuthLogout);
+
     const checkUser = async () => {
       const token = localStorage.getItem("accessToken");
 
@@ -40,6 +48,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
 
     checkUser();
+
+    return () => {
+      window.removeEventListener(AUTH_LOGOUT_EVENT, handleAuthLogout);
+    };
   }, []);
 
   function login(user: User, accessToken: string) {

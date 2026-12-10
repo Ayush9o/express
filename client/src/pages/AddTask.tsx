@@ -1,7 +1,6 @@
-
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import api from "../lib/api";
+import { useParams, useNavigate } from "react-router-dom";
+import useAddTask from "../hooks/useAddTask";
 
 function AddTask() {
   const { projectId } = useParams();
@@ -12,6 +11,8 @@ function AddTask() {
   const [status, setStatus] = useState("todo");
   const [priority, setPriority] = useState("medium");
   const [error, setError] = useState("");
+
+  const addTask = useAddTask();
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();
@@ -24,19 +25,17 @@ function AddTask() {
     try {
       setError("");
 
-      await api.post("/tasks", {
-        title,
+      await addTask.mutateAsync({
+        title: title.trim(),
         description,
         status,
         priority,
         project: projectId,
       });
 
-      navigate("/projects");
+      navigate(`/projects/${projectId}/tasks`);
     } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Unable to add task"
-      );
+      setError(err.response?.data?.message || "Unable to add task");
     }
   };
 
@@ -48,11 +47,8 @@ function AddTask() {
         onSubmit={handleSubmit}
         className="bg-white border rounded-xl p-6 max-w-xl"
       >
-        {/* Task Title */}
         <div className="mb-5">
-          <label className="block mb-2 font-medium">
-            Task Title
-          </label>
+          <label className="block mb-2 font-medium">Task Title</label>
 
           <input
             type="text"
@@ -63,11 +59,8 @@ function AddTask() {
           />
         </div>
 
-        {/* Description */}
         <div className="mb-5">
-          <label className="block mb-2 font-medium">
-            Description
-          </label>
+          <label className="block mb-2 font-medium">Description</label>
 
           <textarea
             value={description}
@@ -78,11 +71,8 @@ function AddTask() {
           />
         </div>
 
-        {/* Status */}
         <div className="mb-5">
-          <label className="block mb-2 font-medium">
-            Status
-          </label>
+          <label className="block mb-2 font-medium">Status</label>
 
           <select
             value={status}
@@ -96,11 +86,8 @@ function AddTask() {
           </select>
         </div>
 
-        {/* Priority */}
         <div className="mb-5">
-          <label className="block mb-2 font-medium">
-            Priority
-          </label>
+          <label className="block mb-2 font-medium">Priority</label>
 
           <select
             value={priority}
@@ -114,24 +101,18 @@ function AddTask() {
           </select>
         </div>
 
-        {/* Project ID */}
         <p className="text-sm text-gray-500 mb-5">
           Project is automatically assigned from the route.
         </p>
 
-        {/* Error */}
-        {error && (
-          <p className="text-red-500 mb-4">
-            {error}
-          </p>
-        )}
+        {error && <p className="text-red-500 mb-4">{error}</p>}
 
-        {/* Submit */}
         <button
           type="submit"
-          className="bg-blue-600 text-white px-5 py-3 rounded-lg hover:bg-blue-700"
+          disabled={addTask.isPending}
+          className="bg-blue-600 text-white px-5 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50"
         >
-          Add Task
+          {addTask.isPending ? "Adding..." : "Add Task"}
         </button>
       </form>
     </div>

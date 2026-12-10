@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function Dashboard() {
   return (
     <div className="dashboard">
@@ -29,7 +31,7 @@ function Dashboard() {
       </section>
 
       <div className="dashboard-grid">
-        <a className="feature-card projects-card" href="/projects">
+        <Link className="feature-card projects-card" to="/projects">
           <div className="feature-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="M3 7.5h18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
@@ -43,9 +45,7 @@ function Dashboard() {
           <span className="card-arrow" aria-hidden="true">
             →
           </span>
-        </a>
-
-       
+        </Link>
       </div>
     </div>
   );

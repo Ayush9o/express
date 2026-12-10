@@ -4,9 +4,47 @@ import {
   updateProjectBody,
 } from "../validator/project.validator";
 
-export async function listProject(): Promise<ProjectDocument[]> {
-  return Project.find();
+export async function listProject(
+  userId: string,
+  page: number,
+  limit: number,
+  search: string,
+) {
+  const skip = (page - 1) * limit;
+
+  const filter: any = {
+    owner: userId,
+  };
+
+  if (search.trim()) {
+    const searchRegex = new RegExp(
+      search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "i",
+    );
+
+    filter.$or = [
+      { name: searchRegex },
+      { description: searchRegex },
+    ];
+  }
+
+  const [projects, totalProjects] = await Promise.all([
+    Project.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit),
+    Project.countDocuments(filter),
+  ]);
+
+  return {
+    projects,
+    totalProjects,
+    currentPage: page,
+    totalPages: Math.ceil(totalProjects / limit),
+    limit,
+  };
 }
+
 export async function getProjectById(
   id: string,
 ): Promise<ProjectDocument | null> {

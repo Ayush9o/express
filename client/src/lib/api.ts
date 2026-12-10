@@ -1,5 +1,8 @@
 import axios, { type AxiosError } from "axios";
 import type { InternalAxiosRequestConfig } from "axios";
+
+export const AUTH_LOGOUT_EVENT = "auth:logout";
+
 // Axios instance
 const api = axios.create({
   baseURL: "http://localhost:5000",
@@ -77,7 +80,7 @@ api.interceptors.response.use(
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
 
-        window.location.href = "/login";
+        window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
 
         return Promise.reject(refreshError);
       }

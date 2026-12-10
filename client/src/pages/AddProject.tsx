@@ -2,40 +2,51 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import api from "../lib/api";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 function AddProject() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
+  const queryClient = useQueryClient();
 
-    try {
-      setLoading(true);
-      setError("");
+  const addProject = useMutation({
+    mutationFn: async (projectData: { name: string; description?: string }) => {
+      const response = await api.post("/projects", projectData);
+      return response.data;
+    },
 
-      await api.post("/projects", {
-        name,
-        description: description.trim() || undefined,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["projects"],
       });
 
       navigate("/projects");
-    } catch (err) {
+    },
+
+    onError: (err) => {
       if (axios.isAxiosError(err)) {
         setError(err.response?.data?.message || "Unable to create project");
       } else {
         setError("Something went wrong");
       }
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
+  const handleSubmit = (e: any) => {
+    e.preventDefault();
+
+    setError("");
+
+    addProject.mutate({
+      name,
+      description: description.trim() || undefined,
+    });
+  };
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Add New Project</h1>
@@ -90,10 +101,10 @@ function AddProject() {
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={loading}
+            disabled={addProject.isPending}
             className="bg-blue-600 text-white px-5 py-3 rounded-lg disabled:opacity-50"
           >
-            {loading ? "Creating..." : "Create Project"}
+            {addProject.isPending ? "Creating..." : "Create Project"}
           </button>
 
           <button

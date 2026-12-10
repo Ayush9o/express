@@ -1,10 +1,12 @@
 import { useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import api from "../lib/api";
 import { useAuth } from "../auth/useAuth";
 
+function Login() {
+  const { login } = useAuth();
 
-function Login() {const { login } =useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -20,15 +22,15 @@ function Login() {const { login } =useAuth();
       setLoading(true);
       setError("");
 
-      const response = await api.post("users/login", {
+      const response = await api.post("/users/login", {
         email,
         password,
       });
-const user = response.data.data.user;
-      const accessToken =
-        response.data?.data?.accessToken ?? response.data?.accessToken;
-      const refreshToken =
-        response.data?.data?.refreshToken ?? response.data?.refreshToken;
+
+      const user = response.data.data.user;
+      const accessToken = response.data.data.accessToken;
+      const refreshToken = response.data.data.refreshToken;
+
       if (!user || !accessToken) {
         setError("Login response does not contain an access token");
         return;
@@ -61,7 +63,6 @@ const user = response.data.data.user;
 
         <section className="login-field">
           <label htmlFor="login-email">Email</label>
-
           <input
             id="login-email"
             type="email"
@@ -73,7 +74,6 @@ const user = response.data.data.user;
 
         <section className="login-field">
           <label htmlFor="login-password">Password</label>
-
           <input
             id="login-password"
             type="password"
@@ -92,6 +92,16 @@ const user = response.data.data.user;
         >
           {loading ? "Checking..." : "Login"}
         </button>
+
+        <p className="text-center mt-5 text-sm text-gray-600">
+          New User?{" "}
+          <Link
+            to="/register"
+            className="text-indigo-600 font-semibold hover:underline"
+          >
+            Register Here
+          </Link>
+        </p>
       </section>
     </section>
   );

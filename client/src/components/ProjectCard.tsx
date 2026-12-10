@@ -4,7 +4,7 @@ interface ProjectCardProps {
   project: Project;
   onDelete: (id: string) => void;
   onEdit: () => void;
-  onAddTask: () => void;
+
   onViewTasks: () => void;
 }
 
@@ -12,7 +12,7 @@ function ProjectCard({
   project,
   onDelete,
   onEdit,
-  onAddTask,
+
   onViewTasks,
 }: ProjectCardProps) {
   return (
@@ -35,12 +35,7 @@ function ProjectCard({
         >
           Edit
         </button>
-        <button
-          onClick={onAddTask}
-          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
-        >
-          Add Task
-        </button>
+
         <button
           onClick={onViewTasks}
           className="bg-purple-600 text-white px-4 py-2 rounded-lg"
