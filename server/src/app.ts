@@ -7,11 +7,14 @@ import projectRoutes from "./routes/project.routes";
 import authRoutes from "./routes/auth.routes";
 import taskRoutes from "./routes/task.routes";
 import cookieParser from "cookie-parser";
-
+import uploadRoutes from "./routes/upload.routes";
+import { errorHandler } from "./middleware/errorHandler";
 const app: Application = express();
 
 app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
+app.use(cookieParser());
+
 app.get("/", (_req, res) => {
   res.json({
     message: "server",
@@ -24,7 +27,7 @@ app.use("/users", userRoutes);
 app.use("/projects", projectRoutes);
 app.use("/tasks", taskRoutes);
 app.use("/users", authRoutes);
-app.use(cookieParser());
+app.use("/api/v1/", uploadRoutes);
 app.use((req: Request, res: Response) => {
   res.status(404).json({
     success: false,
@@ -32,4 +35,5 @@ app.use((req: Request, res: Response) => {
   });
 });
 
+app.use(errorHandler);
 export default app;

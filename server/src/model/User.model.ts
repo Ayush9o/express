@@ -10,6 +10,8 @@ export interface UserDocument extends Document {
   role: UserRole;
   avatarUrl?: string;
   isVerified: boolean;
+  resetPasswordToken: string;
+  resetPasswordExpires: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidate: string): Promise<boolean>;
@@ -40,6 +42,15 @@ const userSchema = new Schema<UserDocument>(
       type: String,
       enum: ["admin", "manager", "member"],
       default: "member",
+    },
+    resetPasswordToken: {
+      type: String,
+      default: undefined,
+    },
+
+    resetPasswordExpires: {
+      type: Date,
+      default: undefined,
     },
     avatarUrl: { type: String },
     isVerified: { type: Boolean, default: false },

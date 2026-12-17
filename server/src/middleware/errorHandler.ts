@@ -1,9 +1,12 @@
+
 import { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import { ZodError } from "zod";
 import { AppError } from "../utils/appError";
 import { env } from "../config/env";
 import { JsonWebTokenError, TokenExpiredError } from "jsonwebtoken";
+import multer from "multer";
+
 interface Normalised {
   statusCode: number;
   message: string;
@@ -11,8 +14,9 @@ interface Normalised {
   isOperational: boolean;
 }
 
+
 function normalise(error: unknown): Normalised {
-  // 1 — our own, already shaped
+  // 1 — Our own errors
   if (error instanceof AppError) {
     return {
       statusCode: error.statusCode,
@@ -22,13 +26,15 @@ function normalise(error: unknown): Normalised {
     };
   }
 
-  // 2 — Zod: rejected at the door
+  // 2 — Zod validation errors
   if (error instanceof ZodError) {
     const details: Record<string, string[]> = {};
+
     for (const issue of error.issues) {
       const key = issue.path.join(".") || "_root";
       (details[key] ??= []).push(issue.message);
     }
+
     return {
       statusCode: 400,
       message: "Validation failed",
@@ -37,7 +43,7 @@ function normalise(error: unknown): Normalised {
     };
   }
 
-  // 3 — Mongoose: malformed ObjectId
+  // 3 — Mongoose CastError
   if (error instanceof mongoose.Error.CastError) {
     return {
       statusCode: 400,
@@ -46,12 +52,14 @@ function normalise(error: unknown): Normalised {
     };
   }
 
-  // 4 — Mongoose: schema validation
+  // 4 — Mongoose ValidationError
   if (error instanceof mongoose.Error.ValidationError) {
     const details: Record<string, string[]> = {};
+
     for (const [path, err] of Object.entries(error.errors)) {
       details[path] = [err.message];
     }
+
     return {
       statusCode: 400,
       message: "Validation failed",
@@ -60,7 +68,7 @@ function normalise(error: unknown): Normalised {
     };
   }
 
-  // 5 — MongoDB duplicate key. Not a Mongoose error at all.
+  // 5 — MongoDB duplicate key error
   if (
     typeof error === "object" &&
     error !== null &&
@@ -69,7 +77,9 @@ function normalise(error: unknown): Normalised {
   ) {
     const keyValue =
       (error as { keyValue?: Record<string, unknown> }).keyValue ?? {};
+
     const field = Object.keys(keyValue)[0] ?? "value";
+
     return {
       statusCode: 409,
       message: `That ${field} is already in use`,
@@ -77,7 +87,7 @@ function normalise(error: unknown): Normalised {
     };
   }
 
-  // TokenExpiredError FIRST — it extends JsonWebTokenError
+  // 6 — TokenExpiredError
   if (error instanceof TokenExpiredError) {
     return {
       statusCode: 401,
@@ -86,6 +96,7 @@ function normalise(error: unknown): Normalised {
     };
   }
 
+  // 7 — JsonWebTokenError
   if (error instanceof JsonWebTokenError) {
     return {
       statusCode: 401,
@@ -94,7 +105,16 @@ function normalise(error: unknown): Normalised {
     };
   }
 
-  // 6 — anything else is a bug
+if(error instanceof multer.MulterError) {
+
+  return {
+    statusCode: error.code === 'LIMIT_FILE_SIZE' ? 413: 400,
+    message:  error.message,
+    isOperational: true
+  }
+}
+
+  // 9 — Unexpected errors
   return {
     statusCode: 500,
     message: "Something went wrong",
@@ -108,7 +128,8 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
-  const { statusCode, message, details, isOperational } = normalise(error);
+  const { statusCode, message, details, isOperational } =
+    normalise(error);
 
   if (isOperational) {
     if (env.node_env === "development") {
@@ -117,7 +138,10 @@ export function errorHandler(
       );
     }
   } else {
-    console.error(`[error] UNEXPECTED ${req.method} ${req.originalUrl}`, error);
+    console.error(
+      `[error] UNEXPECTED ${req.method} ${req.originalUrl}`,
+      error,
+    );
   }
 
   res.status(statusCode).json({
@@ -125,6 +149,8 @@ export function errorHandler(
     message,
     ...(details && { errors: details }),
     ...(env.node_env === "development" &&
-      !isOperational && { stack: (error as Error)?.stack }),
+      !isOperational && {
+        stack: (error as Error)?.stack,
+      }),
   });
 }
