@@ -10,6 +10,12 @@ function Sidebar() {
           Projects
         </Link>
       </nav>
+
+      <nav className="flex flex-col gap-3">
+        <Link to="/live" className="p-3 rounded-lg hover:bg-gray-700">
+          Live
+        </Link>
+      </nav>
     </aside>
   );
 }

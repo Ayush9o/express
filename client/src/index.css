@@ -401,3 +401,185 @@ a {
     display: none;
   }
 }
+
+.task-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(31, 41, 55, 0.06);
+}
+
+.task-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.task-card-heading h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-card-meta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.task-card-meta p {
+  margin: 0;
+}
+
+.task-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.task-card-actions button {
+  min-width: 88px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-card-actions button:first-child {
+  background: #2563eb;
+}
+
+.task-card-actions button:last-child {
+  background: #dc2626;
+}
+
+.task-card-actions button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.attachment-panel {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.attachment-heading {
+  margin: 0 0 12px;
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.attachment-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.attachment-item {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.attachment-preview {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.attachment-image {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.attachment-details {
+  min-width: 0;
+}
+
+.attachment-name,
+.attachment-size {
+  margin: 0;
+}
+
+.attachment-name {
+  overflow: hidden;
+  color: #1f2937;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-size {
+  color: #9ca3af;
+  font-size: 0.75rem;
+}
+
+.attachment-delete {
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: #dc2626;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.attachment-delete:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.attachment-add {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #99f6e4;
+  border-radius: 8px;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .task-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .task-card-actions button {
+    width: 100%;
+  }
+
+  .attachment-item {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .attachment-delete {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

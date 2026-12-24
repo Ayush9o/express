@@ -1,7 +1,7 @@
 import { User, UserDocument } from "../model/User.model";
 import { AppError } from "../utils/appError";
 import { signAccessToken } from "./token.service";
-import { sendEmail } from "./email.service";
+import { addWelcomeEmailJob } from "../queues/email.queues";
 import crypto from "crypto";
 import { sendPasswordResetEmail } from "./email.service";
 export interface RegisterData {
@@ -15,6 +15,7 @@ export interface AuthResult {
   accessToken: string;
 }
 
+
 export async function register(data: RegisterData): Promise<UserDocument> {
   const existingUser = await User.findOne({ email: data.email });
 
@@ -23,14 +24,19 @@ export async function register(data: RegisterData): Promise<UserDocument> {
   }
 
   const user = await User.create(data);
+
   try {
-    await sendEmail(user.email, user.name);
+    await addWelcomeEmailJob({
+      email: user.email,
+      name: user.name,
+    });
   } catch (error) {
-    console.error("Welcome email failed:", error);
+    console.error("Welcome email job failed:", error);
   }
 
   return user;
 }
+
 
 export async function forgotPassword(email: string) {
   const user = await User.findOne({ email });
@@ -75,4 +81,28 @@ export async function login(
       role: user.role,
     }),
   };
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpires: { $gt: new Date() },
+  }).select("+password");
+
+  if (!user) {
+    throw new AppError("Invalid or expired reset token", 400);
+  }
+
+  user.password = newPassword;
+  user.set({
+    resetPasswordToken: undefined,
+    resetPasswordExpires: undefined,
+  });
+
+  await user.save();
 }

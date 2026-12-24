@@ -104,3 +104,32 @@ export const postLogout = asyncHandler(async (req: Request, res: Response) => {
   res.clearCookie(REFRESH_COOKIE, { path: "/api/v1/auth" });
   res.status(204).send();
 });
+
+export const postForgotPassword = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<null>>) => {
+    const { email } = req.body;
+
+    await authService.forgotPassword(email);
+
+    res.status(200).json({
+      success: true,
+      data: null,
+      message: "If the email exists, a password reset link has been sent.",
+    });
+  },
+);
+
+export const postResetPassword = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<null>>) => {
+    const { token, newPassword } = req.body;
+
+    await authService.resetPassword(token, newPassword);
+
+    res.status(200).json({
+      success: true,
+      data: null,
+      message: "Password reset successfully. Please login.",
+    });
+  },
+);
+

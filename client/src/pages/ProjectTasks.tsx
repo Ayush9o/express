@@ -4,6 +4,7 @@ import useTask from "../hooks/useTask";
 import useUpdateTask from "../hooks/useUpdateTask";
 import type { Task } from "../types/task.type";
 import useDeleteTask from "../hooks/useDeleteTask";
+import Attachments from "../components/Attachments";
 function ProjectTasks() {
   const navigate = useNavigate();
   const { projectId } = useParams();
@@ -89,9 +90,9 @@ function ProjectTasks() {
         {tasks.map((task) => (
           <div
             key={task._id}
-            className="border rounded-xl p-5 bg-white shadow-sm"
+            className="task-card"
           >
-            <div className="flex items-center gap-3 mb-3">
+            <div className="task-card-heading">
               <input
                 type="checkbox"
                 checked={task.status === "done"}
@@ -113,14 +114,17 @@ function ProjectTasks() {
               {task.description || "No description"}
             </p>
 
-            <p className="mb-2">
-              <span className="font-medium">Status:</span> {task.status}
-            </p>
+            <div className="task-card-meta">
+              <p>
+                <span className="font-medium">Status:</span> {task.status}
+              </p>
 
-            <p>
-              <span className="font-medium">Priority:</span> {task.priority}
-            </p>
-            <div className="flex gap-3 mt-4">
+              <p>
+                <span className="font-medium">Priority:</span> {task.priority}
+              </p>
+            </div>
+
+            <div className="task-card-actions">
               <button
                 onClick={() =>
                   navigate(`/projects/${projectId}/tasks/edit/${task._id}`)
@@ -138,6 +142,8 @@ function ProjectTasks() {
                 Delete
               </button>
             </div>
+
+            <Attachments task={task} />
           </div>
         ))}
       </div>

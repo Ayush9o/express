@@ -19,5 +19,9 @@ export const updateTaskSchema = createTaskSchema
   .omit({ project: true })
   .partial();
 export const idParamSchema = z.object({ id: ObjectId });
+export const attachmentParamSchema = z.object({
+  id: ObjectId,
+  attachmentId: ObjectId,
+});
 export type createTaskBody = z.infer<typeof createTaskSchema>;
 export type updateTaskBody = z.infer<typeof updateTaskSchema>;

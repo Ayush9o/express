@@ -1,6 +1,6 @@
 import { Task, TaskDocument } from "../model/Task.model";
 import { createTaskBody, updateTaskBody } from "../validator/task.validator";
-
+import { deleteFile } from "./upload.service";
 export async function listTask(
   projectId: string,
   page: number,
@@ -35,7 +35,9 @@ export async function listTask(
     limit,
   };
 }
-export async function getTaskById(id: string): Promise<TaskDocument | null> {
+export async function findAccessibleTask(
+  id: string,
+): Promise<TaskDocument | null> {
   return Task.findById(id);
 }
 export async function createTask(data: createTaskBody): Promise<TaskDocument> {
@@ -52,6 +54,13 @@ export async function updateTask(
   });
 }
 
-export async function deleteTask(id: string): Promise<TaskDocument | null> {
-  return Task.findByIdAndDelete(id);
+export async function deleteTask(
+  viewer: Viewer,
+  taskId: string,
+): Promise<void> {
+  const task = await findAccessibleTask(viewer, taskId);
+
+  await Task.findByIdAndDelete(taskId);
+
+  await Promise.allSettled(task.attachments.map((a) => deleteFile(a.publicId)));
 }

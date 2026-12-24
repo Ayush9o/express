@@ -6,9 +6,6 @@ export const AUTH_LOGOUT_EVENT = "auth:logout";
 // Axios instance
 const api = axios.create({
   baseURL: "http://localhost:5000",
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 // Custom config for retry

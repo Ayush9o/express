@@ -1,6 +1,15 @@
 import { Schema, Document, Types, model } from "mongoose";
 import type { TaskStatus, TaskPriority } from "../types/enum.type";
-
+export interface Attachment {
+  _id: Types.ObjectId;
+  url: string;
+  publicId: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  uploadedBy: Types.ObjectId;
+  createdAt: Date;
+}
 export interface TaskDocument extends Document {
   title: string;
   description?: string;
@@ -11,8 +20,28 @@ export interface TaskDocument extends Document {
   dueDate?: Date;
   createdAt: Date;
   updatedAt: Date;
+  attachments: Types.DocumentArray<Attachment>;
 }
 
+const attachmentsSchema = new Schema<Attachment>(
+  {
+    url: { type: String, required: true },
+    publicId: {
+      type: String,
+      required: true,
+    },
+
+    name: {
+      type: String,
+      required: true,
+      maxlength: 200,
+    },
+    size: { type: Number, required: true },
+    mimeType: { type: String, required: true },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
 const taskSchema = new Schema<TaskDocument>(
   {
     title: {
@@ -53,6 +82,7 @@ const taskSchema = new Schema<TaskDocument>(
     dueDate: {
       type: Date,
     },
+    attachments: { type: [attachmentsSchema], default: [] },
   },
   {
     timestamps: true,

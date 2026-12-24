@@ -6,12 +6,15 @@ import Sidebar from "./components/Sidebar";
 import Login from "./components/LoginPage";
 import RegisterPage from "./components/RegistrationPage";
 import Dashboard from "./pages/Dashboard";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Projects from "./pages/Projects";
 import AddProject from "./pages/AddProject";
 import AddTask from "./pages/AddTask";
 import EditProject from "./pages/EditProject";
 import ProjectTasks from "./pages/ProjectTasks";
 import EditTask from "./pages/EditTask";
+import { LivePage } from "./pages/LivePage";
 function LoginPage() {
   const { state } = useAuth();
 
@@ -69,7 +72,11 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+     <Route path="/live" element={<LivePage/>}/>
       <Route path="/register" element={<RegisterRoute />} />
+       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<Dashboard />} />
 

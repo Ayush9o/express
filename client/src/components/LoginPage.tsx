@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -82,6 +83,15 @@ function Login() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </section>
+
+        <div className="text-right mt-2">
+          <Link
+            to="/forgot-password"
+            className="text-indigo-600 text-sm font-semibold hover:underline"
+          >
+            Forgot Password?
+          </Link>
+        </div>
 
         {error && <p className="login-error">{error}</p>}
 
