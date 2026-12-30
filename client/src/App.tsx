@@ -1,101 +1,54 @@
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
-
+import { Navigate, Route, Routes } from "react-router";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AppLayout } from "./layouts/AppLayout";
+import { ChatPage } from "./pages/ChatPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { LoginPage } from "./pages/LoginPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ProjectPage } from "./pages/ProjectPage";
+import { ProjectsPage } from "./pages/ProjectsPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { useAuth } from "./auth/useAuth";
-import { Topbar } from "./components/TopBar";
-import Sidebar from "./components/Sidebar";
-import Login from "./components/LoginPage";
-import RegisterPage from "./components/RegistrationPage";
-import Dashboard from "./pages/Dashboard";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import Projects from "./pages/Projects";
-import AddProject from "./pages/AddProject";
-import AddTask from "./pages/AddTask";
-import EditProject from "./pages/EditProject";
-import ProjectTasks from "./pages/ProjectTasks";
-import EditTask from "./pages/EditTask";
 import { LivePage } from "./pages/LivePage";
-function LoginPage() {
+
+export function App() {
   const { state } = useAuth();
 
-  if (state.status === "checking") {
-    return <p className="p-5">Loading...</p>;
-  }
-
-  if (state.status === "loggedIn") {
-    return <Navigate to="/" replace />;
-  }
-
-  return <Login />;
-}
-function RegisterRoute() {
-  const { state } = useAuth();
-
-  if (state.status === "checking") {
-    return <p className="p-5">Loading...</p>;
-  }
-
-  if (state.status === "loggedIn") {
-    return <Navigate to="/" replace />;
-  }
-
-  return <RegisterPage />;
-}
-
-function ProtectedLayout() {
-  const { state } = useAuth();
-
-  if (state.status === "checking") {
-    return <p className="p-5">Loading...</p>;
-  }
-
-  if (state.status === "loggedOut") {
-    return <Navigate to="/login" replace />;
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-100">
-      <Topbar />
-
-      <div className="flex">
-        <Sidebar />
-
-        <main className="flex-1 min-h-screen">
-          <Outlet />
-        </main>
-      </div>
-    </div>
-  );
-}
-
-function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-     <Route path="/live" element={<LivePage/>}/>
-      <Route path="/register" element={<RegisterRoute />} />
-       <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      {/* Public pages */}
+      <Route
+        path="/login"
+        element={
+          state.status === "loggedIn" ? (
+            <Navigate to="/projects" replace />
+          ) : (
+            <LoginPage />
+          )
+        }
+      />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+      <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
 
-      <Route element={<ProtectedLayout />}>
-        <Route path="/" element={<Dashboard />} />
-
-        <Route path="/projects" element={<Projects />} />
-
-        <Route path="/add-project" element={<AddProject />} />
-
-        <Route path="/projects/:projectId/add-task" element={<AddTask />} />
-        <Route path="/projects/edit/:id" element={<EditProject />} />
-        <Route path="/projects/:projectId/tasks" element={<ProjectTasks />} />
-        <Route
-          path="/projects/:projectId/tasks/edit/:taskId"
-          element={<EditTask />}
-        />
+      {/* Logged-in pages */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/:projectId" element={<ProjectPage />} />
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/live" element={<LivePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Everything else */}
+      <Route path="/" element={<Navigate to="/projects" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
-
-export default App;

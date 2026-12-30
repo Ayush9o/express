@@ -1,90 +1,86 @@
-import axios, { type AxiosError } from "axios";
-import type { InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
+import type { User } from "../types/user";
 
-export const AUTH_LOGOUT_EVENT = "auth:logout";
+type Session = {
+  user: User;
+  accessToken: string;
+};
 
-// Axios instance
-const api = axios.create({
-  baseURL: "http://localhost:5000",
+export const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
 });
 
-// Custom config for retry
-interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
-  _retry?: boolean;
+// The access token lives only in memory (Day 8's decision — never localStorage).
+let accessToken: string | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
 }
 
-// 1. REQUEST INTERCEPTOR
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("accessToken");
+export function getAccessToken() {
+  return accessToken;
+}
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+// App registers what to do when the server says 401 (Day 13, Step 3).
+let onUnauthorized: () => void = () => {};
 
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  },
-);
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler;
+}
 
-// 2. RESPONSE INTERCEPTOR
+// Before every request: attach the token.
+api.interceptors.request.use((config) => {
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  return config;
+});
+
+// After every response: a 401 means we are no longer logged in.
 api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-
-  async (error: AxiosError) => {
-    const originalRequest = error.config as CustomAxiosRequestConfig;
-
-    // Check if access token expired
-    if (
-      error.response?.status === 401 &&
-      originalRequest &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes("/users/refresh")
-    ) {
-      originalRequest._retry = true;
-
-      try {
-        const refreshToken = localStorage.getItem("refreshToken");
-
-        if (!refreshToken) {
-          throw new Error("Refresh token not found");
-        }
-
-        // Generate new access token
-        const response = await axios.post(
-          "http://localhost:5000/users/refresh",
-          {
-            refreshToken,
-          },
-        );
-
-        const newAccessToken = response.data.data.accessToken;
-        const newRefreshToken = response.data.data.refreshToken;
-
-        // Save new tokens
-        localStorage.setItem("accessToken", newAccessToken);
-        localStorage.setItem("refreshToken", newRefreshToken);
-
-        // Retry original request
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        return api(originalRequest);
-      } catch (refreshError) {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-
-        window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
-
-        return Promise.reject(refreshError);
-      }
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      onUnauthorized();
     }
-
     return Promise.reject(error);
   },
 );
 
-export default api;
+// The server's error shape (Day 6): { success: false, message, errors?: { field: [messages] } }
+type ErrorBody = {
+  message?: string;
+  errors?: Record<string, string[]>;
+};
+
+export function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError<ErrorBody>(error)) {
+    if (!error.response) return "Cannot reach the server. Is it running?";
+
+    // For a validation error, show the first real reason ("Title must be at least
+    // 3 characters") rather than the general "Validation failed".
+    const firstFieldError = Object.values(
+      error.response.data?.errors ?? {},
+    )[0]?.[0];
+    if (firstFieldError) return firstFieldError;
+
+    if (error.response.data?.message) return error.response.data.message;
+  }
+  return "Something went wrong. Please try again.";
+}
+
+let refreshTokenFlight: Promise<Session> | null = null;
+
+export function refreshSession(): Promise<Session> {
+  if (!refreshTokenFlight) {
+    refreshTokenFlight = api
+      .post("/auth/refresh")
+      .then((res) => res.data.data)
+      .finally(() => {
+        refreshTokenFlight = null;
+      });
+  }
+
+  return refreshTokenFlight;
+}

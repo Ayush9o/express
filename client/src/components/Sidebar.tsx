@@ -1,23 +1,32 @@
-import { Link } from "react-router-dom";
+import { NavLink } from 'react-router';
+import { Logo } from './Logo';
 
-function Sidebar() {
+const links = [
+  { to: '/projects', label: 'Projects' },
+  { to: '/chat', label: 'Chat' },
+  { to: '/live', label: 'Live demo' },
+  { to: '/settings', label: 'Settings' },
+];
+
+export function Sidebar() {
   return (
-    <aside className="w-60 min-h-screen bg-gray-900 text-white p-5">
-      <h2 className="text-lg font-semibold mb-8">Menu</h2>
-
-      <nav className="flex flex-col gap-3">
-        <Link to="/projects" className="p-3 rounded-lg hover:bg-gray-700">
-          Projects
-        </Link>
-      </nav>
-
-      <nav className="flex flex-col gap-3">
-        <Link to="/live" className="p-3 rounded-lg hover:bg-gray-700">
-          Live
-        </Link>
+    <aside className="hidden w-60 shrink-0 border-r border-gray-200 bg-white p-6 md:block">
+      <Logo />
+      <nav className="mt-8 flex flex-col gap-1 text-sm">
+        {links.map((link) => (
+          <NavLink
+            key={link.to}
+            to={link.to}
+            className={({ isActive }) =>
+              isActive
+                ? 'rounded-md bg-teal-50 px-3 py-2 font-medium text-teal-700'
+                : 'rounded-md px-3 py-2 text-gray-600 hover:bg-gray-100'
+            }
+          >
+            {link.label}
+          </NavLink>
+        ))}
       </nav>
     </aside>
   );
 }
-
-export default Sidebar;

@@ -1,11 +1,20 @@
-node_modules/
-
-# Environment files
+# Secrets
 .env
 .env.*
-**/.env
-**/.env.*
-
-# Keep example environment files
+*.env
 !.env.example
-!**/.env.example
+!.example.env
+*.pem
+*.key
+
+# Dependencies and builds
+node_modules/
+dist/
+
+# Local files
+.backup/
+*.log
+.DS_Store
+
+# Day 25: the client build needs this on Render. It holds no secrets.
+!client/.env.production

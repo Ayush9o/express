@@ -1,18 +1,24 @@
-import mongoose from "mongoose";
-import { env } from "./env";
-export async function connectedDB(): Promise<void> {
+import mongoose from 'mongoose';
+import { env } from './env';
+
+export async function connectDB(): Promise<void> {
+  // Print every query while developing (Day 9).
+  if (env.nodeEnv === 'development') {
+    mongoose.set('debug', true);
+  }
+
   try {
-    if (!env.mongoUri) {
-      throw new Error("Missing required environment variable: MONGO_URI");
-    }
-    await mongoose.connect(env.mongoUri);
-    console.log("DB connected........");
+    const conn = await mongoose.connect(env.mongoUri);
+    // Printing the database name catches the "everything went into `test`" bug (Day 4).
+    console.log(`[db] connected → ${conn.connection.host}/${conn.connection.name}`);
   } catch (error) {
-    console.log("[DB] Error......", error);
+    // No database means every request would fail. Stop now, loudly (Day 4).
+    console.error('[db] connection failed:', error);
     process.exit(1);
   }
 }
-export async function disconnectDB(): Promise<void> {
+
+export async function disconnect(): Promise<void> {
   await mongoose.disconnect();
-  console.log("DB disconnected");
+  console.log('[db] disconnected');
 }

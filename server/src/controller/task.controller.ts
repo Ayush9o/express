@@ -1,114 +1,49 @@
-import { Request, Response } from "express";
-import { ApiResponse } from "../types/api.type";
-import { TaskDocument } from "../model/Task.model";
-import * as taskService from "../services/task.service";
-import { asyncHandler } from "../utils/asyncHandler";
-import { AppError } from "../utils/appError";
+import type { Request, Response } from 'express';
+import type { TaskDocument } from '../models/Task.model';
+import { toViewer } from '../service/project.service';
+import * as taskService from '../service/task.service';
+import type { ApiResponse } from '../type/api.type';
+import { asyncHandler } from '../utils/asyncHandler';
+import { requireUser } from '../utils/requireUser';
+import { taskListQuerySchema } from '../validators/task.validator';
 
+// GET /tasks?project=&status=&priority=&assignee=me&overdue=true&search=&sort=&page=&limit=
 export const getTasks = asyncHandler(
-  async (
-    req: Request,
-    res: Response<
-      ApiResponse<{
-        tasks: TaskDocument[];
-        totalTasks: number;
-        currentPage: number;
-        totalPages: number;
-        limit: number;
-      }>
-    >,
-  ) => {
-    const projectId = req.query.projectId as string;
-
-    if (!projectId) {
-      throw new AppError("Project ID is required", 400);
-    }
-
-    const page = Math.max(1, Number(req.query.page) || 1);
-
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
-
-    const search = String(req.query.search || "");
-
-    const result = await taskService.listTask(projectId, page, limit, search);
-
-    res.status(200).json({
-      success: true,
-      data: result,
-    });
+  async (req: Request, res: Response<ApiResponse<taskService.TaskPage>>) => {
+    const user = requireUser(req);
+    // Parsed here (not with validate) so TypeScript knows the transformed shape (Day 10).
+    const query = taskListQuerySchema.parse(req.query);
+    const page = await taskService.listTasks(toViewer(user), query);
+    res.status(200).json({ success: true, data: page });
   },
 );
 
 export const getTask = asyncHandler(
   async (req: Request, res: Response<ApiResponse<TaskDocument>>) => {
-    const task = await taskService.getTaskById(req.params.id);
-
-    if (!task) {
-      throw new AppError("Task not found", 404);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: task,
-    });
+    const user = requireUser(req);
+    const task = await taskService.getTask(toViewer(user), req.params.id);
+    res.status(200).json({ success: true, data: task });
   },
 );
 
 export const postTask = asyncHandler(
   async (req: Request, res: Response<ApiResponse<TaskDocument>>) => {
-    const task = await taskService.createTask({
-      title: req.body.title,
-      description: req.body.description,
-      status: req.body.status,
-      priority: req.body.priority,
-      project: req.body.project,
-      assignee: req.body.assignee,
-      dueDate: req.body.dueDate,
-    });
-
-    res.status(201).json({
-      success: true,
-      data: task,
-      message: "Task created successfully",
-    });
+    const user = requireUser(req);
+    const task = await taskService.createTask(toViewer(user), req.body);
+    res.status(201).json({ success: true, data: task, message: 'Task created' });
   },
 );
 
-export const putTask = asyncHandler(
+export const patchTask = asyncHandler(
   async (req: Request, res: Response<ApiResponse<TaskDocument>>) => {
-    const task = await taskService.updateTask(req.params.id, {
-      title: req.body.title,
-      description: req.body.description,
-      status: req.body.status,
-      priority: req.body.priority,
-      assignee: req.body.assignee,
-      dueDate: req.body.dueDate,
-    });
-
-    if (!task) {
-      throw new AppError("Task not found", 404);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: task,
-      message: "Task updated successfully",
-    });
+    const user = requireUser(req);
+    const task = await taskService.updateTask(toViewer(user), req.params.id, req.body);
+    res.status(200).json({ success: true, data: task });
   },
 );
 
-export const deleteTask = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<TaskDocument>>) => {
-    const task = await taskService.deleteTask(req.params.id);
-
-    if (!task) {
-      throw new AppError("Task not found", 404);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: task,
-      message: "Task deleted successfully",
-    });
-  },
-);
+export const deleteTask = asyncHandler(async (req: Request, res: Response) => {
+  const user = requireUser(req);
+  await taskService.deleteTask(toViewer(user), req.params.id);
+  res.status(204).send(); // done, nothing to send back (Day 5)
+});

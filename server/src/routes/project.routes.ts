@@ -1,35 +1,48 @@
-import { Router } from "express";
+import { Router } from 'express';
 import {
-  getProjects,
   getProject,
+  getProjects,
+  getProjectStats,
+  getProjectTasks,
+  patchProject,
   postProject,
-  putProject,
-  deleteProject,
-} from "../controller/project.controller";
-import { validate } from "../middleware/validate";
+  removeProject,
+} from '../controller/project.controller';
+import { protect, restrictTo } from '../middleware/auth';
+import { isProjectMember } from '../middleware/projectAccess';
+import { validate } from '../middleware/validate';
 import {
   createProjectSchema,
   idParamSchema,
+  projectTasksParamSchema,
   updateProjectSchema,
-} from "../validator/project.validator";
-import { protect, restrictTo } from "../middleware/auth";
+} from '../validators/project.validator';
 
 const router = Router();
+
+// Everything below this line requires a login (Day 8).
 router.use(protect);
-router.get("/", getProjects);
-router.get("/:id", getProject);
-router.route("/").post(validate(createProjectSchema), postProject);
-router.put(
-  "/:id",
-  validate(idParamSchema, "params"),
-  validate(updateProjectSchema),
-  putProject,
-);
-router.delete(
-  "/:id",
-  validate(idParamSchema, "params"),
-  restrictTo("admin"),
-  deleteProject,
+
+router.route('/').get(getProjects).post(validate(createProjectSchema), postProject);
+
+router
+  .route('/:id')
+  .get(validate(idParamSchema, 'params'), isProjectMember, getProject)
+  .patch(
+    validate(idParamSchema, 'params'),
+    isProjectMember,
+    validate(updateProjectSchema),
+    patchProject,
+  )
+  .delete(validate(idParamSchema, 'params'), isProjectMember, restrictTo('admin'), removeProject);
+
+router.get('/:id/stats', validate(idParamSchema, 'params'), isProjectMember, getProjectStats);
+
+router.get(
+  '/:projectId/tasks',
+  validate(projectTasksParamSchema, 'params'),
+  isProjectMember,
+  getProjectTasks,
 );
 
 export default router;

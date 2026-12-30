@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { healthController } from "../controller/health.controller";
+import { getHealth } from "../controller/health.controller";
+
 const router = Router();
 
-router.get("/health", healthController);
+router.get("/", getHealth);
 
 export default router;

@@ -1,14 +1,14 @@
-import IORedis from "ioredis";
+import { Redis } from "ioredis";
 import { env } from "./env";
 
-export function createRedisConnection() {
-  const redis = new IORedis(env.redisUrl, {
-    maxRetriesPerRequest: null,
+export function createRedisConnection(forworker = false): Redis {
+  const connection = new Redis(env.redisURL, {
+    maxRetriesPerRequest: forworker ? null : 3,
   });
 
-  redis.on("error", (error) => {
-    console.error("Redis connection error:", error.message);
+  connection.on("error", (err) => {
+    console.error(`[redis] ${err.message}`);
   });
 
-  return redis;
+  return connection;
 }

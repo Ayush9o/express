@@ -1,88 +1,13 @@
-import { Request, Response } from "express";
-import { ApiResponse } from "../types/api.type";
-import { UserDocument } from "../model/User.model";
-import * as userService from "../services/user.service";
-import { asyncHandler } from "../utils/asyncHandler";
-import { AppError } from "../utils/appError";
+import type { Request, Response } from 'express';
+import type { UserDocument } from '../models/User.model';
+import * as userService from '../service/user.service';
+import type { ApiResponse } from '../type/api.type';
+import { asyncHandler } from '../utils/asyncHandler';
+
+// GET /users — the people a project can be assigned to.
 export const getUsers = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<UserDocument[]>>) => {
-    const users = await userService.listUser();
-
-    res.status(200).json({
-      success: true,
-      data: users,
-    });
-  },
-);
-
-export const getUser = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
-    const user = await userService.getUserId(req.params.id);
-
-    if (!user) {
-      throw new AppError("user not found", 404);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: user,
-    });
-  },
-);
-
-export const postUser = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
-    const user = await userService.createUser({
-      name: req.body.name,
-      email: req.body.email,
-      password: req.body.password,
-      role: req.body.role,
-      avatarUrl: req.body.avatarUrl,
-      isVerified: req.body.isVerified,
-    });
-
-    res.status(201).json({
-      success: true,
-      data: user,
-      message: "User created successfully",
-    });
-  },
-);
-
-export const putUser = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
-    const user = await userService.updateUser(req.params.id, {
-      name: req.body.name,
-      password: req.body.password,
-      role: req.body.role,
-      avatarUrl: req.body.avatarUrl,
-      isVerified: req.body.isVerified,
-    });
-
-    if (!user) {
-      throw new AppError("user not found", 404);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: user,
-      message: "User updated successfully",
-    });
-  },
-);
-
-export const deleteUser = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<UserDocument>>) => {
-    const user = await userService.deleteUser(req.params.id);
-
-    if (!user) {
-      throw new AppError("user not found", 404);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: user,
-      message: "User deleted successfully",
-    });
+  async (_req: Request, res: Response<ApiResponse<UserDocument[]>>) => {
+    const users = await userService.listUsers();
+    res.status(200).json({ success: true, data: users });
   },
 );

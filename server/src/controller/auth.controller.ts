@@ -1,26 +1,48 @@
-import { Request, Response } from "express";
-import { asyncHandler } from "../utils/asyncHandler";
-import { ApiResponse } from "../types/api.type";
-import { PublicUser } from "../types/user.type";
-import { toPublicUser } from "../utils/toPublicUser";
-import * as authService from "../services/auth.service";
-import { AppError } from "../utils/appError";
-import { verifyAccessToken } from "../services/token.service";
-import { User } from "../model/User.model";
+import type { Request, Response } from 'express';
+import { env } from '../config/env';
+import * as authService from '../service/auth.service';
+import * as avatarService from '../service/avatar.service';
+import type { ApiResponse } from '../type/api.type';
+import type { PublicUser } from '../type/user.type';
+import { AppError } from '../utils/AppError';
+import { asyncHandler } from '../utils/asyncHandler';
+import { requireUser } from '../utils/requireUser';
+import { toPublicUser } from '../utils/toPublicUser';
+
 interface AuthPayload {
   user: PublicUser;
   accessToken: string;
 }
 
+const REFRESH_COOKIE = 'tf_refresh';
+const REFRESH_COOKIE_PATH = `${env.apiPrefix}/auth`;
+
+// Day 8. httpOnly: JavaScript can't read it. path: only sent to /auth routes.
+// sameSite 'none' in production because client and API are on different sites (Day 25).
+function setRefreshCookie(res: Response, token: string): void {
+  res.cookie(REFRESH_COOKIE, token, {
+    httpOnly: true,
+    secure: env.nodeEnv === 'production',
+    sameSite: 'lax',
+    path: REFRESH_COOKIE_PATH,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
+
+function readRefreshCookie(req: Request): string | undefined {
+  const value: unknown = req.cookies?.[REFRESH_COOKIE];
+  return typeof value === 'string' ? value : undefined;
+}
 
 export const postRegister = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<PublicUser>>) => {
-    const user = await authService.register(req.body);
+  async (req: Request, res: Response<ApiResponse<AuthPayload>>) => {
+    const { user, accessToken, refreshToken } = await authService.register(req.body);
 
+    setRefreshCookie(res, refreshToken);
     res.status(201).json({
       success: true,
-      data: toPublicUser(user),
-      message: "Account created successfully. Please login.",
+      data: { user: toPublicUser(user), accessToken },
+      message: 'Account created',
     });
   },
 );
@@ -28,108 +50,94 @@ export const postRegister = asyncHandler(
 export const postLogin = asyncHandler(
   async (req: Request, res: Response<ApiResponse<AuthPayload>>) => {
     const { email, password } = req.body;
-    const { user, accessToken } = await authService.login(email, password);
-    res.status(200).json({
-      success: true,
-      data: { user: toPublicUser(user), accessToken },
-      message: "user login",
-    });
-  },
-);
-export const getMe = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<PublicUser>>) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader) {
-      throw new AppError("Not authenticated", 401);
-    }
-
-    const [scheme, token] = authHeader.split(" ");
-
-    if (scheme?.toLowerCase() !== "bearer" || !token) {
-      throw new AppError("Invalid authorization format", 401);
-    }
-
-    const payload = verifyAccessToken(token);
-
-    const user = await User.findById(payload.sub);
-
-    if (!user) {
-      throw new AppError("User no longer exists", 401);
-    }
-
-    res.status(200).json({ success: true, data: toPublicUser(user) });
-  },
-);
-const REFRESH_COOKIE = "tf_refresh";
-
-function setRefreshCookie(res: Response, token: string): void {
-  res.cookie(REFRESH_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    path: "/api/v1/auth",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
-}
-export const postRefresh = asyncHandler(
-  async (req: Request, res: Response<ApiResponse<{ accessToken: string }>>) => {
-    const presented = req.cookies?.[REFRESH_COOKIE];
-
-    if (!presented) {
-      throw new AppError("No refresh token provided", 401);
-    }
-
-    const refresh = (
-      authService as typeof authService & {
-        refresh: (
-          token: string,
-        ) => Promise<{ accessToken: string; refreshToken: string }>;
-      }
-    ).refresh;
-    const { accessToken, refreshToken } = await refresh(presented);
+    const { user, accessToken, refreshToken } = await authService.login(email, password);
 
     setRefreshCookie(res, refreshToken);
-    res.status(200).json({ success: true, data: { accessToken } });
+    res.status(200).json({ success: true, data: { user: toPublicUser(user), accessToken } });
   },
 );
 
-export const postLogout = asyncHandler(async (req: Request, res: Response) => {
-  const logout = (
-    authService as typeof authService & {
-      logout: (token?: string) => Promise<void>;
+// Not behind `protect` — you call this precisely because your access token expired.
+export const postRefresh = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<AuthPayload>>) => {
+    const presented = readRefreshCookie(req);
+    if (!presented) {
+      throw new AppError('No refresh token provided', 401);
     }
-  ).logout;
-  await logout(req.cookies?.[REFRESH_COOKIE]);
-  res.clearCookie(REFRESH_COOKIE, { path: "/api/v1/auth" });
+
+    const { user, accessToken, refreshToken } = await authService.refresh(presented);
+
+    setRefreshCookie(res, refreshToken);
+    res.status(200).json({ success: true, data: { user: toPublicUser(user), accessToken } });
+  },
+);
+
+// Logout revokes on the server, not just forgets in the browser (Day 8).
+export const postLogout = asyncHandler(async (req: Request, res: Response) => {
+  await authService.logout(readRefreshCookie(req));
+  res.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
   res.status(204).send();
+});
+
+export const getMe = asyncHandler(async (req: Request, res: Response<ApiResponse<PublicUser>>) => {
+  const user = requireUser(req);
+  res.status(200).json({ success: true, data: toPublicUser(user) });
+});
+
+// ---- Day 18: email flows ----
+
+export const postVerifyEmail = asyncHandler(async (req: Request, res: Response<ApiResponse<null>>) => {
+  await authService.verifyEmail(req.body.token);
+  res.status(200).json({ success: true, data: null, message: 'Email verified' });
 });
 
 export const postForgotPassword = asyncHandler(
   async (req: Request, res: Response<ApiResponse<null>>) => {
-    const { email } = req.body;
+    // TODO: remove — artificial 6s delay for testing loading states.
 
-    await authService.forgotPassword(email);
+    await authService.forgotPassword(req.body.email);
 
+    // The same answer whether or not the account exists (Day 7's rule again).
     res.status(200).json({
       success: true,
       data: null,
-      message: "If the email exists, a password reset link has been sent.",
+      message: "If an account exists for that email, we've sent a reset link.",
     });
   },
 );
 
 export const postResetPassword = asyncHandler(
   async (req: Request, res: Response<ApiResponse<null>>) => {
-    const { token, newPassword } = req.body;
+    const { token, password } = req.body;
+    await authService.resetPassword(token, password);
 
-    await authService.resetPassword(token, newPassword);
-
-    res.status(200).json({
-      success: true,
-      data: null,
-      message: "Password reset successfully. Please login.",
-    });
+    res.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
+    res.status(200).json({ success: true, data: null, message: 'Password updated. Please log in.' });
   },
 );
 
+// Bonus: logged-in but unverified users can ask for a new link.
+export const postResendVerification = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<null>>) => {
+    const user = requireUser(req);
+    if (user.isVerified) {
+      throw new AppError('Your email is already verified', 400);
+    }
+
+    await authService.sendVerificationEmail(user);
+    res.status(200).json({ success: true, data: null, message: 'Verification email sent' });
+  },
+);
+
+// Day 19 take-home: PATCH /auth/me/avatar (multipart, field "file")
+export const patchAvatar = asyncHandler(
+  async (req: Request, res: Response<ApiResponse<PublicUser>>) => {
+    const user = requireUser(req);
+    if (!req.file) {
+      throw new AppError('Choose a picture to upload', 400);
+    }
+
+    const updated = await avatarService.updateAvatar(user.id, req.file);
+    res.status(200).json({ success: true, data: toPublicUser(updated), message: 'Photo updated' });
+  },
+);

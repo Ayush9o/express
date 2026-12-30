@@ -1,45 +1,32 @@
-import type { Request, Response } from "express";
-import type { ApiResponse } from "../types/api.type";
-import { requireUser } from "../utils/requireUser";
-import { AppError } from "../utils/appError";
-import { asyncHandler } from "../utils/asyncHandler";
-import * as attachmentService from "../services/attachment.service";
+import type { Request, Response } from 'express';
+import type { Attachment } from '../models/Task.model';
+import * as attachmentService from '../service/attachment.service';
+import { toViewer } from '../service/project.service';
+import type { ApiResponse } from '../type/api.type';
+import { AppError } from '../utils/AppError';
+import { asyncHandler } from '../utils/asyncHandler';
+import { requireUser } from '../utils/requireUser';
 
+// POST /tasks/:id/attachments  (multipart/form-data, field "file")
 export const postAttachment = asyncHandler(
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response<ApiResponse<Attachment>>) => {
     const user = requireUser(req);
-
     if (!req.file) {
-      throw new AppError("Choose a file to upload", 400);
+      throw new AppError('Choose a file to upload', 400);
     }
 
     const attachment = await attachmentService.addAttachment(
-      user,
+      toViewer(user),
       req.params.id,
       req.file,
     );
-
-    res.status(201).json({
-      success: true,
-      data: attachment,
-      message: "File uploaded successfully",
-    });
+    res.status(201).json({ success: true, data: attachment, message: 'File uploaded' });
   },
 );
 
-export const deleteAttachment = asyncHandler(
-  async (req: Request, res: Response) => {
-    const user = requireUser(req);
-
-    await attachmentService.removeAttachment(
-      user,
-      req.params.id,
-      req.params.attachmentId,
-    );
-
-    res.status(200).json({
-      success: true,
-      message: "Attachment deleted successfully",
-    });
-  },
-);
+// DELETE /tasks/:id/attachments/:attachmentId
+export const deleteAttachment = asyncHandler(async (req: Request, res: Response) => {
+  const user = requireUser(req);
+  await attachmentService.removeAttachment(toViewer(user), req.params.id, req.params.attachmentId);
+  res.status(204).send();
+});

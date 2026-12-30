@@ -1,22 +1,23 @@
 import { useEffect, useState } from "react";
-
+import type { FormEvent } from "react";
 import { socket, type LiveMessage } from "../lib/socket";
 
 export function LivePage() {
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(socket.connected);
   const [messages, setMessages] = useState<LiveMessage[]>([]);
   const [text, setText] = useState("");
 
+  // ProjectNotifications (in AppLayout) opens and closes the connection.
   useEffect(() => {
     function onConnect() {
       setConnected(true);
     }
-
     function onDisconnect() {
       setConnected(false);
     }
 
     function onMessage(message: LiveMessage) {
+        alert("Incomeing message");
       setMessages((prev) => [...prev, message]);
     }
 
@@ -24,22 +25,18 @@ export function LivePage() {
     socket.on("disconnect", onDisconnect);
     socket.on("message", onMessage);
 
-    socket.connect();
-
     return () => {
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
       socket.off("message", onMessage);
-      socket.disconnect();
     };
   }, []);
 
-  function handleSubmit(e: any) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
     if (!text.trim()) return;
 
-    socket.emit("message", text);
+    socket.emit("message", text); // send — the server sends it back to everyone
     setText("");
   }
 
@@ -47,7 +44,6 @@ export function LivePage() {
     <>
       <div className="mb-6 flex items-center gap-3">
         <h1 className="text-2xl font-semibold text-gray-900">Live demo</h1>
-
         <span
           className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
             connected
@@ -56,9 +52,7 @@ export function LivePage() {
           }`}
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              connected ? "bg-green-500" : "bg-gray-400"
-            }`}
+            className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-green-500" : "bg-gray-400"}`}
           />
           {connected ? "Connected" : "Disconnected"}
         </span>
@@ -71,10 +65,8 @@ export function LivePage() {
               No messages yet. Open this page in a second window and say hi!
             </li>
           )}
-
           {messages.map((message) => {
             const mine = message.from === socket.id;
-
             return (
               <li key={message.id} className={mine ? "text-right" : ""}>
                 <span
@@ -86,7 +78,6 @@ export function LivePage() {
                 >
                   {message.text}
                 </span>
-
                 <p className="mt-0.5 text-xs text-gray-400">
                   {mine ? "You" : `Someone (${message.from.slice(0, 4)})`} ·{" "}
                   {new Date(message.at).toLocaleTimeString()}
@@ -107,7 +98,6 @@ export function LivePage() {
             maxLength={500}
             className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
           />
-
           <button
             type="submit"
             disabled={!connected}
